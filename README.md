@@ -11,6 +11,11 @@ STOMS (Storage Tool Of Minor Significance) has two parts:
 
 Start the viewer with `uvx`, which runs STOMS in its own environment (or download the zero-CLI [Standalone desktop app](https://ralfwan.github.io/stoms/desktop-app/) for Windows, macOS or Linux):
 
+> [!IMPORTANT]
+> **Standalone desktop app (unsigned builds):**
+> - **Windows:** Prefer the `.exe` installer. If you use the portable `.zip`, right-click it → **Properties → Unblock** *before* extracting (or run `Get-ChildItem <extracted-folder> -Recurse | Unblock-File` in PowerShell), and extract all files before running `stoms.exe` — otherwise Windows blocks `.NET` from loading `Python.Runtime.dll`.
+> - **macOS:** After dragging `STOMS.app` to Applications, allow it in **System Settings → Privacy & Security → Open Anyway** (or run `xattr -dr com.apple.quarantine /Applications/STOMS.app`).
+
 ```bash
 # start empty and drag-and-drop structure files (or launch with `stoms web`)
 uvx stoms --open
