@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" role="img" aria-label="Illustrated guide: macOS Gatekeeper Right-click Open or Privacy and Security Open Anyway">
+  <defs>
+    <style>
+      .bg { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1.5; }
+      .card { fill: #ffffff; stroke: #d0d7de; stroke-width: 1.5; }
+      .menu { fill: #f2f2f7; stroke: #c7c7cc; stroke-width: 1; }
+      .hi { fill: #007aff; }
+      .title { font: 600 14.5px system-ui, -apple-system, sans-serif; fill: #1f2328; }
+      .body { font: 400 12.5px system-ui, -apple-system, sans-serif; fill: #3c3c43; }
+      .hi-text { font: 600 13px system-ui, -apple-system, sans-serif; fill: #ffffff; }
+      .btn { fill: #007aff; }
+      .btn-text { font: 600 12.5px system-ui, -apple-system, sans-serif; fill: #ffffff; }
+      .btn-sec { fill: #e5e5ea; }
+      .btn-sec-text { font: 600 12.5px system-ui, -apple-system, sans-serif; fill: #1f2328; }
+      .step { font: 700 13px system-ui, -apple-system, sans-serif; fill: #1f2328; }
+      .badge { fill: #cf222e; }
+      .badge-text { font: 700 12px system-ui, -apple-system, sans-serif; fill: #ffffff; }
+      .caption { font: 400 11px system-ui, -apple-system, sans-serif; fill: #57606a; }
+    </style>
+  </defs>
+  <rect x="2" y="2" width="756" height="276" rx="10" class="bg"/>
+  <text x="24" y="28" class="step">macOS Gatekeeper (first run of unsigned STOMS.app)</text>
+  <text x="530" y="28" class="caption">Illustrated diagram (2 options)</text>
+
+  <!-- Option A: Right-click -> Open -->
+  <rect x="24" y="46" width="330" height="196" rx="8" class="card"/>
+  <text x="42" y="72" class="title">Finder: Control-click STOMS.app</text>
+  <rect x="44" y="90" width="64" height="64" rx="12" fill="#1d3557"/>
+  <circle cx="64" cy="112" r="7" fill="#e63946"/>
+  <circle cx="88" cy="112" r="5" fill="#a8dadc"/>
+  <circle cx="76" cy="134" r="8" fill="#f1faee"/>
+  <text x="44" y="172" class="body">STOMS.app</text>
+
+  <rect x="132" y="88" width="190" height="122" rx="6" class="menu"/>
+  <rect x="138" y="96" width="178" height="26" rx="4" class="hi"/>
+  <text x="150" y="114" class="hi-text">Open</text>
+  <circle cx="304" cy="109" r="10" class="badge"/>
+  <text x="300" y="113" class="badge-text">1</text>
+  <text x="150" y="142" class="body">Show Package Contents</text>
+  <text x="150" y="166" class="body">Get Info</text>
+  <text x="150" y="190" class="body">Move to Trash</text>
+  <text x="24" y="262" class="caption">Right-click (or Control-click) STOMS.app, choose Open, then click Open.</text>
+
+  <!-- Divider -->
+  <text x="369" y="148" class="step">or</text>
+
+  <!-- Option B: System Settings -> Privacy & Security -->
+  <rect x="406" y="46" width="330" height="196" rx="8" class="card"/>
+  <text x="424" y="72" class="title">System Settings → Privacy &amp; Security</text>
+  <text x="424" y="102" class="body">"STOMS.app" was blocked to protect</text>
+  <text x="424" y="120" class="body">your Mac because it is from an</text>
+  <text x="424" y="138" class="body">unidentified developer.</text>
+  <rect x="424" y="174" width="124" height="32" rx="6" class="btn"/>
+  <text x="442" y="195" class="btn-text">Open Anyway</text>
+  <circle cx="552" cy="174" r="10" class="badge"/>
+  <text x="548" y="178" class="badge-text">2</text>
+  <rect x="562" y="174" width="76" height="32" rx="6" class="btn-sec"/>
+  <text x="582" y="195" class="btn-sec-text">Done</text>
+  <text x="406" y="262" class="caption">On macOS Sequoia+, scroll to Security and click "Open Anyway".</text>
+</svg>
