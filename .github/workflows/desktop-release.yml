@@ -1,0 +1,231 @@
+name: Build standalone desktop app
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "Build variant to produce"
+        required: false
+        default: "all"
+        type: choice
+        options:
+          - all
+          - lite
+          - full
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    name: Prepare build matrix
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+    steps:
+      - name: Build filtered target matrix
+        id: set-matrix
+        shell: bash
+        run: |
+          VARIANT="${{ github.event_name == 'workflow_dispatch' && inputs.variant || 'all' }}"
+          python3 - "$VARIANT" <<'PYEOF' >> "$GITHUB_OUTPUT"
+          import json, sys
+          wanted = sys.argv[1]
+          targets = [
+              {"os": "ubuntu-24.04", "platform": "linux", "arch": "x64", "label": "Linux x64"},
+              {"os": "windows-latest", "platform": "windows", "arch": "x64", "label": "Windows x64"},
+              {"os": "macos-15", "platform": "macos", "arch": "arm64", "label": "macOS arm64"},
+              {"os": "macos-15-intel", "platform": "macos", "arch": "x64", "label": "macOS x64"},
+          ]
+          variants = ["lite", "full"] if wanted == "all" else [wanted]
+          include = [{**t, "variant": v} for t in targets for v in variants]
+          print("matrix=" + json.dumps({"include": include}))
+          PYEOF
+
+  build:
+    name: ${{ matrix.label }} (${{ matrix.variant }})
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+
+    env:
+      STOMS_DESKTOP_VARIANT: ${{ matrix.variant }}
+      PYTHON_VERSION: "3.11"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install Linux WebKitGTK / PyGObject system dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgirepository1.0-dev \
+            libgirepository-2.0-dev \
+            libcairo2-dev \
+            pkg-config \
+            gir1.2-gtk-3.0 \
+            gir1.2-webkit2-4.1 \
+            libfuse2 \
+            patchelf
+
+      - name: Set up Python and install build dependencies
+        shell: bash
+        run: |
+          uv python install "${PYTHON_VERSION}"
+          uv venv --python "${PYTHON_VERSION}" .venv-desktop
+          if [ "${STOMS_DESKTOP_VARIANT}" = "full" ]; then
+            uv pip install --python .venv-desktop \
+              ".[desktop,symmetry,orbitals,phonopy,smiles]" \
+              "pyinstaller>=6.10"
+          else
+            uv pip install --python .venv-desktop \
+              ".[desktop,symmetry]" \
+              "pyinstaller>=6.10"
+          fi
+          if [ "${{ matrix.platform }}" = "linux" ]; then
+            uv pip install --python .venv-desktop PyGObject
+          fi
+
+      - name: Determine release version and artifact prefix
+        id: meta
+        shell: bash
+        run: |
+          VERSION=$(.venv-desktop/bin/python -c "import stoms; print(stoms.__version__)" 2>/dev/null || .venv-desktop/Scripts/python.exe -c "import stoms; print(stoms.__version__)")
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          if [ "${STOMS_DESKTOP_VARIANT}" = "full" ]; then
+            echo "prefix=stoms-full" >> "$GITHUB_OUTPUT"
+            echo "variant_suffix=-full" >> "$GITHUB_OUTPUT"
+          else
+            echo "prefix=stoms" >> "$GITHUB_OUTPUT"
+            echo "variant_suffix=" >> "$GITHUB_OUTPUT"
+          fi
+          UV_PATH=$(command -v uv)
+          echo "uv_binary=${UV_PATH}" >> "$GITHUB_OUTPUT"
+
+      - name: Build bundle with PyInstaller
+        shell: bash
+        env:
+          STOMS_VERSION: ${{ steps.meta.outputs.version }}
+          STOMS_UV_BINARY: ${{ steps.meta.outputs.uv_binary }}
+        run: |
+          mkdir -p release-artifacts
+          if [ "${{ matrix.platform }}" = "windows" ]; then
+            .venv-desktop/Scripts/pyinstaller.exe --noconfirm --clean packaging/desktop/stoms.spec
+          else
+            .venv-desktop/bin/pyinstaller --noconfirm --clean packaging/desktop/stoms.spec
+          fi
+
+      - name: Package Windows portable .zip and Inno Setup .exe
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $prefix = "${{ steps.meta.outputs.prefix }}"
+          $version = "${{ steps.meta.outputs.version }}"
+          $suffix = "${{ steps.meta.outputs.variant_suffix }}"
+          $zipPath = "release-artifacts\$prefix-windows-x64.zip"
+          Compress-Archive -Path "dist\stoms\*" -DestinationPath $zipPath -Force
+          if (Get-Command iscc -ErrorAction SilentlyContinue) {
+            iscc "/DAppVersion=$version" "/DVariantSuffix=$suffix" "/DSourceDir=..\..\dist\stoms" packaging\desktop\stoms.iss
+          }
+
+      - name: Package macOS .dmg
+        if: matrix.platform == 'macos'
+        shell: bash
+        run: |
+          PREFIX="${{ steps.meta.outputs.prefix }}"
+          ARCH="${{ matrix.arch }}"
+          DMG_ROOT="dist/dmg-staging"
+          rm -rf "${DMG_ROOT}"
+          mkdir -p "${DMG_ROOT}"
+          cp -R "dist/STOMS.app" "${DMG_ROOT}/STOMS.app"
+          cp LICENSE "${DMG_ROOT}/LICENSE"
+          cp packaging/desktop/licenses/LGPL-2.1.txt "${DMG_ROOT}/LGPL-2.1.txt"
+          cp "dist/STOMS.app/Contents/Resources/THIRD_PARTY_LICENSES.txt" "${DMG_ROOT}/THIRD_PARTY_LICENSES.txt" 2>/dev/null || \
+            cp "build/stoms/stoms_meta/THIRD_PARTY_LICENSES.txt" "${DMG_ROOT}/THIRD_PARTY_LICENSES.txt"
+          ln -s /Applications "${DMG_ROOT}/Applications"
+          hdiutil create \
+            -volname "STOMS" \
+            -srcfolder "${DMG_ROOT}" \
+            -ov \
+            -format UDZO \
+            "release-artifacts/${PREFIX}-macos-${ARCH}.dmg"
+
+      - name: Package Linux .AppImage
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          PREFIX="${{ steps.meta.outputs.prefix }}"
+          APPDIR="dist/STOMS.AppDir"
+          rm -rf "${APPDIR}"
+          mkdir -p "${APPDIR}/usr/bin" "${APPDIR}/usr/share/applications" "${APPDIR}/usr/share/icons/hicolor/scalable/apps" "${APPDIR}/usr/share/licenses/stoms"
+          cp -R dist/stoms/* "${APPDIR}/usr/bin/"
+          cp LICENSE "${APPDIR}/usr/share/licenses/stoms/LICENSE"
+          cp packaging/desktop/licenses/LGPL-2.1.txt "${APPDIR}/usr/share/licenses/stoms/LGPL-2.1.txt"
+          cp build/stoms/stoms_meta/THIRD_PARTY_LICENSES.txt "${APPDIR}/usr/share/licenses/stoms/THIRD_PARTY_LICENSES.txt"
+          cp packaging/desktop/stoms.desktop "${APPDIR}/stoms.desktop"
+          cp packaging/desktop/stoms.desktop "${APPDIR}/usr/share/applications/stoms.desktop"
+          cat > "${APPDIR}/stoms.svg" <<'EOF'
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+            <rect width="64" height="64" rx="14" fill="#1d3557"/>
+            <circle cx="22" cy="24" r="8" fill="#e63946"/>
+            <circle cx="44" cy="24" r="6" fill="#a8dadc"/>
+            <circle cx="33" cy="44" r="9" fill="#f1faee"/>
+            <line x1="22" y1="24" x2="44" y2="24" stroke="#f1faee" stroke-width="3"/>
+            <line x1="22" y1="24" x2="33" y2="44" stroke="#f1faee" stroke-width="3"/>
+            <line x1="44" y1="24" x2="33" y2="44" stroke="#f1faee" stroke-width="3"/>
+          </svg>
+          EOF
+          cp "${APPDIR}/stoms.svg" "${APPDIR}/usr/share/icons/hicolor/scalable/apps/stoms.svg"
+          cat > "${APPDIR}/AppRun" <<'EOF'
+          #!/usr/bin/env bash
+          HERE="$(dirname "$(readlink -f "${0}")")"
+          exec "${HERE}/usr/bin/stoms" "$@"
+          EOF
+          chmod +x "${APPDIR}/AppRun"
+          curl -fsSL -o appimagetool \
+            "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage"
+          chmod +x appimagetool
+          ARCH=x86_64 ./appimagetool --appimage-extract-and-run \
+            "${APPDIR}" "release-artifacts/${PREFIX}-linux-x64.AppImage"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-${{ matrix.platform }}-${{ matrix.arch }}-${{ matrix.variant }}
+          path: release-artifacts/*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all desktop artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: dist-release
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        run: |
+          cd dist-release
+          sha256sum * > SHA256SUMS.txt
+
+      - name: Upload assets to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist-release/*
+          generate_release_notes: true

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" role="img" aria-label="Illustrated guide: Windows SmartScreen More info then Run anyway">
+  <defs>
+    <style>
+      .bg { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1.5; }
+      .win { fill: #005a9e; }
+      .title { font: 600 16px system-ui, -apple-system, sans-serif; fill: #ffffff; }
+      .body { font: 400 12.5px system-ui, -apple-system, sans-serif; fill: #e6f2ff; }
+      .link { font: 600 13px system-ui, -apple-system, sans-serif; fill: #ffffff; text-decoration: underline; }
+      .btn { fill: #ffffff; }
+      .btn-text { font: 600 12.5px system-ui, -apple-system, sans-serif; fill: #005a9e; }
+      .btn-sec { fill: #004578; stroke: #ffffff; stroke-width: 1; }
+      .btn-sec-text { font: 600 12.5px system-ui, -apple-system, sans-serif; fill: #ffffff; }
+      .step { font: 700 13px system-ui, -apple-system, sans-serif; fill: #1f2328; }
+      .badge { fill: #cf222e; }
+      .badge-text { font: 700 12px system-ui, -apple-system, sans-serif; fill: #ffffff; }
+      .caption { font: 400 11px system-ui, -apple-system, sans-serif; fill: #57606a; }
+    </style>
+  </defs>
+  <rect x="2" y="2" width="756" height="276" rx="10" class="bg"/>
+  <text x="24" y="28" class="step">Windows SmartScreen (first run of unsigned STOMS build)</text>
+  <text x="530" y="28" class="caption">Illustrated diagram (2 steps)</text>
+
+  <!-- Step 1 -->
+  <rect x="24" y="46" width="330" height="196" rx="6" class="win"/>
+  <text x="42" y="76" class="title">Windows protected your PC</text>
+  <text x="42" y="102" class="body">Microsoft Defender SmartScreen prevented an</text>
+  <text x="42" y="120" class="body">unrecognized app from starting.</text>
+  <text x="42" y="152" class="link">More info</text>
+  <circle cx="118" cy="147" r="11" class="badge"/>
+  <text x="114" y="151" class="badge-text">1</text>
+  <rect x="218" y="196" width="116" height="30" rx="3" class="btn"/>
+  <text x="246" y="216" class="btn-text">Don't run</text>
+  <text x="24" y="262" class="caption">Step 1: Click "More info" on the blue SmartScreen prompt.</text>
+
+  <!-- Arrow -->
+  <path d="M364 144 L394 144 M386 136 L394 144 L386 152" stroke="#57606a" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Step 2 -->
+  <rect x="406" y="46" width="330" height="196" rx="6" class="win"/>
+  <text x="424" y="76" class="title">Windows protected your PC</text>
+  <text x="424" y="104" class="body">App: stoms.exe</text>
+  <text x="424" y="124" class="body">Publisher: Unknown publisher</text>
+  <rect x="480" y="196" width="112" height="30" rx="3" class="btn-sec"/>
+  <text x="502" y="216" class="btn-sec-text">Run anyway</text>
+  <circle cx="596" cy="194" r="11" class="badge"/>
+  <text x="592" y="198" class="badge-text">2</text>
+  <rect x="604" y="196" width="114" height="30" rx="3" class="btn"/>
+  <text x="632" y="216" class="btn-text">Don't run</text>
+  <text x="406" y="262" class="caption">Step 2: Click "Run anyway". Future launches open normally.</text>
+</svg>
