@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=STOMS
+GenericName=Atomistic Structure Viewer
+Comment=Local viewer for atomistic structures, molecular orbitals, phonons, and STOMS ledgers
+Exec=stoms %F
+Icon=stoms
+Terminal=false
+Categories=Science;Chemistry;Physics;Education;
+MimeType=chemical/x-xyz;chemical/x-cif;chemical/x-pdb;application/x-yaml;text/plain;
+StartupNotify=true
